@@ -2,51 +2,37 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Помощник Ваня</title>
     <style>
-		 .speak-btn {
-        background: none;
-        border: none;
-        font-size: 1.2rem;
-        cursor: pointer;
-        margin-left: 5px;
-        color: #0078d4;
-        vertical-align: middle;
-    }
-    .speak-btn:hover {
-        color: #005a9e;
-    }
-	
-	
-	
-	
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Segoe UI', system-ui, sans-serif;
-            background: #f5f5f5;
+            background: #f0f4ff;
             display: flex;
             height: 100vh;
             color: #333;
         }
 
-        /* Боковая панель с промптами */
+        /* ======== Боковая панель ======== */
         .sidebar {
             width: 280px;
             background: #ffffff;
-            border-right: 1px solid #e0e0e0;
+            border-right: 2px solid #e0e8ff;
             display: flex;
             flex-direction: column;
             overflow-y: auto;
             padding: 15px;
             flex-shrink: 0;
+            transition: transform 0.3s ease;
+            z-index: 200;
         }
         .sidebar h3 {
             text-align: center;
-            color: #0078d4;
+            color: #7c4dff;
             margin-bottom: 10px;
             font-size: 1.3rem;
-            border-bottom: 2px solid #0078d4;
+            border-bottom: 2px solid #7c4dff;
             padding-bottom: 8px;
         }
         .prompt-btn {
@@ -54,48 +40,55 @@
             width: 100%;
             margin-bottom: 6px;
             padding: 10px 12px;
-            background: #f0f6ff;
-            border: 1px solid #d0e0f0;
-            border-radius: 8px;
-            color: #333;
+            background: #f5f0ff;
+            border: 1px solid #d1c4e9;
+            border-radius: 12px;
+            color: #4a148c;
             cursor: pointer;
             font-size: 0.9rem;
             text-align: left;
             transition: 0.2s;
         }
         .prompt-btn:hover {
-            background: #0078d4;
+            background: #7c4dff;
             color: white;
-            border-color: #0078d4;
+            border-color: #7c4dff;
         }
         .prompt-btn.top {
-            background: #e6f0ff;
-            border-color: #0078d4;
+            background: #e8e0ff;
+            border-color: #7c4dff;
             font-weight: bold;
-            color: #005a9e;
+            color: #4a148c;
         }
         .prompt-btn.top::before {
             content: "⭐ ";
         }
+
+        /* Кнопка открытия сайдбара (мобильные) */
         #toggleSidebar {
             display: none;
             margin: 10px;
             padding: 10px 20px;
-            background: #0078d4;
+            background: #7c4dff;
             color: white;
             border: none;
             border-radius: 20px;
             font-weight: bold;
             cursor: pointer;
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            z-index: 300;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
         }
 
-        /* Контейнер чата */
+        /* ======== Основная область чата ======== */
         .main {
             flex: 1;
             display: flex;
             flex-direction: column;
             min-width: 0;
-            background: #f5f5f5;
+            background: #f0f4ff;
         }
         .chat-container {
             flex: 1;
@@ -108,16 +101,16 @@
         .header {
             padding: 20px;
             background: #fff;
-            border-bottom: 1px solid #e0e0e0;
+            border-bottom: 2px solid #e0e8ff;
             display: flex;
             align-items: center;
             gap: 12px;
             font-size: 1.8rem;
             font-weight: 600;
-            color: #333;
+            color: #4a148c;
         }
         .header .logo {
-            font-size: 2.2rem;
+            font-size: 2.4rem;
         }
         .messages {
             flex: 1;
@@ -126,36 +119,55 @@
             display: flex;
             flex-direction: column;
             gap: 15px;
-            background: #f9fafb;
+            background: #f9faff;
         }
         .message {
-            max-width: 80%;
+            max-width: 85%;
             padding: 12px 16px;
             border-radius: 18px;
             line-height: 1.5;
             animation: fadeIn 0.3s ease;
             white-space: pre-wrap;
             word-wrap: break-word;
+            position: relative;
         }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .user {
             align-self: flex-end;
-            background: #0078d4;
+            background: #7c4dff;
             color: white;
             border-bottom-right-radius: 4px;
         }
         .bot {
             align-self: flex-start;
             background: white;
-            border: 1px solid #e0e0e0;
+            border: 1px solid #d1c4e9;
             border-bottom-left-radius: 4px;
             color: #333;
         }
+
+        /* Кнопка озвучки внутри сообщения бота */
+        .speak-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-left: 8px;
+            color: #7c4dff;
+            vertical-align: middle;
+            transition: 0.2s;
+        }
+        .speak-btn:hover {
+            color: #4a148c;
+            transform: scale(1.2);
+        }
+
+        /* ======== Поле ввода ======== */
         .input-area {
             display: flex;
             padding: 15px 20px;
             background: #fff;
-            border-top: 1px solid #e0e0e0;
+            border-top: 2px solid #e0e8ff;
             gap: 10px;
             align-items: center;
         }
@@ -171,14 +183,14 @@
             transition: 0.2s;
         }
         input:focus {
-            border-color: #0078d4;
+            border-color: #7c4dff;
             background: white;
         }
         button {
             padding: 12px 20px;
             border: none;
             border-radius: 25px;
-            background: #0078d4;
+            background: #7c4dff;
             color: white;
             font-weight: 600;
             font-size: 1rem;
@@ -186,42 +198,52 @@
             transition: 0.2s;
             white-space: nowrap;
         }
-        button:hover { background: #005a9e; }
+        button:hover { background: #4a148c; }
         button:disabled { background: #cccccc; cursor: not-allowed; }
+
+        /* Кнопка голосового ввода */
         #voiceBtn {
             background: #fff;
-            border: 1px solid #ccc;
+            border: 1px solid #7c4dff;
             font-size: 1.4rem;
             padding: 10px 16px;
-            color: #333;
+            color: #7c4dff;
+            transition: 0.2s;
         }
-        #voiceBtn:hover { background: #f0f0f0; }
+        #voiceBtn:hover { background: #f0e8ff; }
         #voiceBtn.active {
-            background: #ff4d4d;
+            background: #ff5252;
             color: white;
-            border-color: #ff4d4d;
+            border-color: #ff5252;
+            animation: pulse 1s infinite;
         }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 82, 82, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0); }
+        }
+
         .typing { font-style: italic; color: #999; }
 
-        /* Адаптив для мобильных */
+        /* ======== Адаптив для телефонов ======== */
         @media (max-width: 700px) {
             .sidebar {
-                display: none;
                 position: fixed;
                 top: 0;
                 left: 0;
                 height: 100%;
-                z-index: 100;
+                transform: translateX(-100%);
                 width: 260px;
             }
             .sidebar.open {
-                display: flex;
+                transform: translateX(0);
             }
             #toggleSidebar {
                 display: block;
             }
             .header {
                 font-size: 1.4rem;
+                padding-left: 60px; /* чтобы не перекрывалась кнопкой */
             }
         }
     </style>
@@ -243,7 +265,6 @@
         <button class="prompt-btn top" onclick="usePrompt('Что такое этика ИИ и почему это важно?')">Что такое этика ИИ?</button>
         <button class="prompt-btn top" onclick="usePrompt('Дай весёлое задание: нарисовать робота по алгоритму')">Задание: нарисовать робота</button>
 
-        <!-- Остальные 40 -->
         <button class="prompt-btn" onclick="usePrompt('Чем отличается мозг компьютера от мозга человека?')">Чем отличается мозг компьютера от мозга человека?</button>
         <button class="prompt-btn" onclick="usePrompt('Может ли компьютер думать как человек?')">Может ли компьютер думать как человек?</button>
         <button class="prompt-btn" onclick="usePrompt('Расскажи о первых шагах искусственного интеллекта')">Первые шаги ИИ</button>
@@ -293,7 +314,7 @@
                 <span class="logo">🤖</span> Помощник Ваня
             </div>
             <div class="messages" id="messages">
-                <div class="message bot">Привет! Я Ваня. И я готов обсудить с тобой информатику, программирование и Исуственный интеллект. Выбери вопрос из списка слева, напиши свой или нажми 🎤 для голосового ввода!</div>
+                <div class="message bot">Привет! Я Ваня. Давай вместе изучать информатику, программирование и ИИ. Выбирай вопрос слева, пиши свой или нажми 🎤</div>
             </div>
             <div class="input-area">
                 <input type="text" id="userInput" placeholder="Спроси Ваню или нажми 🎤..." autocomplete="off">
@@ -304,15 +325,16 @@
     </div>
 
     <script>
+        // Уникальный ID сессии для контекстной памяти
+        const sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
         const messagesDiv = document.getElementById('messages');
         const input = document.getElementById('userInput');
         const sendBtn = document.getElementById('sendBtn');
-		const sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
         const voiceBtn = document.getElementById('voiceBtn');
         const sidebar = document.getElementById('sidebar');
         const toggleBtn = document.getElementById('toggleSidebar');
 
-        // Переключение сайдбара
+        // ==== Управление боковой панелью ====
         toggleBtn.addEventListener('click', () => {
             sidebar.classList.toggle('open');
         });
@@ -320,12 +342,49 @@
         function usePrompt(text) {
             input.value = text;
             input.focus();
+            // На мобильных устройствах скрываем панель после выбора
             if (window.innerWidth <= 700) {
                 sidebar.classList.remove('open');
             }
         }
 
-        // Голосовой ввод
+        // ==== Синтез речи (озвучка) ====
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel(); // Остановить предыдущее
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ru-RU';
+            utterance.rate = 0.95;
+            utterance.pitch = 1.1;
+            const voices = window.speechSynthesis.getVoices();
+            const russianVoice = voices.find(v => v.lang.startsWith('ru'));
+            if (russianVoice) utterance.voice = russianVoice;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function appendMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = `message ${sender}`;
+            div.textContent = text;
+
+            // Добавляем кнопку озвучки для ответов бота
+            if (sender === 'bot') {
+                const speakBtn = document.createElement('button');
+                speakBtn.className = 'speak-btn';
+                speakBtn.innerHTML = '🔊';
+                speakBtn.title = 'Озвучить';
+                speakBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    speakText(text);
+                });
+                div.appendChild(speakBtn);
+            }
+
+            messagesDiv.appendChild(div);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // ==== Голосовой ввод ====
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null;
         if (SpeechRecognition) {
@@ -337,24 +396,24 @@
             recognition.onresult = (event) => {
                 const transcript = event.results[0][0].transcript;
                 input.value = transcript;
-                input.focus();
                 voiceBtn.classList.remove('active');
-                // Автоматически отправляем после голосового ввода
-                sendMessage();
+                sendMessage(); // Автоматически отправляем
             };
 
             recognition.onerror = () => {
                 voiceBtn.classList.remove('active');
+                input.placeholder = 'Спроси Ваню или нажми 🎤...';
             };
 
             recognition.onend = () => {
                 voiceBtn.classList.remove('active');
+                input.placeholder = 'Спроси Ваню или нажми 🎤...';
             };
         }
 
         voiceBtn.addEventListener('click', () => {
             if (!recognition) {
-                alert('Голосовой ввод не поддерживается в вашем браузере. Попробуйте Chrome, Edge или Яндекс.Браузер.');
+                alert('Голосовой ввод поддерживается в Chrome, Edge или Яндекс.Браузере.');
                 return;
             }
             if (voiceBtn.classList.contains('active')) {
@@ -369,14 +428,7 @@
 
         input.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
 
-        function appendMessage(text, sender) {
-            const div = document.createElement('div');
-            div.className = `message ${sender}`;
-            div.textContent = text;
-            messagesDiv.appendChild(div);
-            messagesDiv.scrollTop = messagesDiv.scrollHeight;
-        }
-
+        // ==== Отправка сообщения ====
         async function sendMessage() {
             const text = input.value.trim();
             if (!text) return;
@@ -411,54 +463,6 @@
                 input.placeholder = 'Спроси Ваню или нажми 🎤...';
             }
         }
-		
-		// Функция озвучивания текста
-    function speakText(text) {
-        // Проверяем поддержку SpeechSynthesis
-        if (!('speechSynthesis' in window)) {
-            alert('Ваш браузер не поддерживает синтез речи');
-            return;
-        }
-
-        // Останавливаем предыдущее озвучивание, если оно было
-        window.speechSynthesis.cancel();
-
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'ru-RU';  // Русский язык
-        utterance.rate = 0.9;      // Скорость (0.1 - 10, нормально 0.9)
-        utterance.pitch = 1.1;     // Тон (0 - 2, нормально 1)
-
-        // Выбираем русский голос, если доступен
-        const voices = window.speechSynthesis.getVoices();
-        const russianVoice = voices.find(voice => voice.lang.startsWith('ru'));
-        if (russianVoice) {
-            utterance.voice = russianVoice;
-        }
-
-        window.speechSynthesis.speak(utterance);
-    }
-
-    // В функции appendMessage() нужно добавить кнопку озвучки к каждому сообщению бота
-    function appendMessage(text, sender) {
-        const div = document.createElement('div');
-        div.className = `message ${sender}`;
-        div.textContent = text;
-
-        // Если сообщение от бота, добавляем кнопку озвучки
-        if (sender === 'bot') {
-            const speakBtn = document.createElement('button');
-            speakBtn.className = 'speak-btn';
-            speakBtn.innerHTML = '🔊';
-            speakBtn.title = 'Озвучить';
-            speakBtn.onclick = function() {
-                speakText(text);
-            };
-            div.appendChild(speakBtn);
-        }
-
-        messagesDiv.appendChild(div);
-        messagesDiv.scrollTop = messagesDiv.scrollHeight;
-    }
     </script>
 </body>
 </html>
