@@ -6,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from rag_module import SimpleRAG
+import uvicorn
+import sys
 
 # ======= НАСТРОЙКИ =======
 AUTH_KEY = os.environ.get(
@@ -13,7 +15,12 @@ AUTH_KEY = os.environ.get(
     "ZDczMDJiZTktNjI5Ny00ZmRkLWI3YzEtMzQzYTNmZGVjOTVhOjkzZmFlNGI0LTcxYWUtNGRiOS1hNzc0LWVmYTEzZDRiOTkwMA=="   # замените на реальный ключ
 )
 KNOWLEDGE_DIR = "knowledge"
-
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 8000))
+    print(f"✅ Принудительно стартую на порту {port}...")
+    sys.stdout.flush()
+    uvicorn.run(app, host="0.0.0.0", port=port)
+    
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
@@ -22,7 +29,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-rag = SimpleRAG(KNOWLEDGE_DIR)
+_rag_instance = None
+
+def get_rag():
+    global _rag_instance
+    if _rag_instance is None:
+        _rag_instance = SimpleRAG(KNOWLEDGE_DIR)
+    return _rag_instance
 
 # ======= ХРАНИЛИЩЕ СЕССИЙ (для контекста) =======
 sessions = {}   # ключ: sessionId, значение: list of {"role": "user"/"assistant", "content": "..."}
@@ -71,7 +84,7 @@ def ask_gigachat(question: str, history: list) -> str:
     token = get_access_token(AUTH_KEY)
 
     # === Ищем дополнительные знания в книгах ===
-    context = rag.search(question, top_k=3)
+    context = get_rag().search(question, top_k=3)
     if context:
         full_question = f"Контекст из учебника:\n{context}\n\nВопрос ученика: {question}\nОтветь, используя контекст, если он уместен."
     else:
@@ -99,6 +112,10 @@ def ask_gigachat(question: str, history: list) -> str:
     resp = requests.post(chat_url, headers=headers, json=body, verify=False)
     resp.raise_for_status()
     return resp.json()['choices'][0]['message']['content']
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
 
 @app.post("/chat")
 async def chat(req: ChatRequest):
