@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+gigachat
+python-multipart
+requests
+PyPDF2

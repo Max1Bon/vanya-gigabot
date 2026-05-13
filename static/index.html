@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Помощник Ваня</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #f5f5f5;
+            display: flex;
+            height: 100vh;
+            color: #333;
+        }
+
+        /* Боковая панель с промптами */
+        .sidebar {
+            width: 280px;
+            background: #ffffff;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 15px;
+            flex-shrink: 0;
+        }
+        .sidebar h3 {
+            text-align: center;
+            color: #0078d4;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #0078d4;
+            padding-bottom: 8px;
+        }
+        .prompt-btn {
+            display: block;
+            width: 100%;
+            margin-bottom: 6px;
+            padding: 10px 12px;
+            background: #f0f6ff;
+            border: 1px solid #d0e0f0;
+            border-radius: 8px;
+            color: #333;
+            cursor: pointer;
+            font-size: 0.9rem;
+            text-align: left;
+            transition: 0.2s;
+        }
+        .prompt-btn:hover {
+            background: #0078d4;
+            color: white;
+            border-color: #0078d4;
+        }
+        .prompt-btn.top {
+            background: #e6f0ff;
+            border-color: #0078d4;
+            font-weight: bold;
+            color: #005a9e;
+        }
+        .prompt-btn.top::before {
+            content: "⭐ ";
+        }
+        #toggleSidebar {
+            display: none;
+            margin: 10px;
+            padding: 10px 20px;
+            background: #0078d4;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Контейнер чата */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            background: #f5f5f5;
+        }
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        .header {
+            padding: 20px;
+            background: #fff;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #333;
+        }
+        .header .logo {
+            font-size: 2.2rem;
+        }
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: #f9fafb;
+        }
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .user {
+            align-self: flex-end;
+            background: #0078d4;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        .bot {
+            align-self: flex-start;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 4px;
+            color: #333;
+        }
+        .input-area {
+            display: flex;
+            padding: 15px 20px;
+            background: #fff;
+            border-top: 1px solid #e0e0e0;
+            gap: 10px;
+            align-items: center;
+        }
+        input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 1px solid #ccc;
+            border-radius: 25px;
+            background: #f5f5f5;
+            color: #333;
+            font-size: 1.1rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        input:focus {
+            border-color: #0078d4;
+            background: white;
+        }
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 25px;
+            background: #0078d4;
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        button:hover { background: #005a9e; }
+        button:disabled { background: #cccccc; cursor: not-allowed; }
+        #voiceBtn {
+            background: #fff;
+            border: 1px solid #ccc;
+            font-size: 1.4rem;
+            padding: 10px 16px;
+            color: #333;
+        }
+        #voiceBtn:hover { background: #f0f0f0; }
+        #voiceBtn.active {
+            background: #ff4d4d;
+            color: white;
+            border-color: #ff4d4d;
+        }
+        .typing { font-style: italic; color: #999; }
+
+        /* Адаптив для мобильных */
+        @media (max-width: 700px) {
+            .sidebar {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100%;
+                z-index: 100;
+                width: 260px;
+            }
+            .sidebar.open {
+                display: flex;
+            }
+            #toggleSidebar {
+                display: block;
+            }
+            .header {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button id="toggleSidebar">📋 Промпты</button>
+
+    <!-- Боковая панель -->
+    <div class="sidebar" id="sidebar">
+        <h3>📚 Готовые вопросы</h3>
+        <button class="prompt-btn top" onclick="usePrompt('Что такое искусственный интеллект?')">Что такое искусственный интеллект?</button>
+        <button class="prompt-btn top" onclick="usePrompt('Объясни, как работает нейросеть, простыми словами')">Объясни, как работает нейросеть</button>
+        <button class="prompt-btn top" onclick="usePrompt('Покажи пример простого алгоритма из жизни')">Пример простого алгоритма</button>
+        <button class="prompt-btn top" onclick="usePrompt('Что такое машинное обучение? Приведи понятный пример')">Что такое машинное обучение?</button>
+        <button class="prompt-btn top" onclick="usePrompt('Напиши программу на Python, которая здоровается с пользователем')">Напиши программу на Python</button>
+        <button class="prompt-btn top" onclick="usePrompt('Расскажи, кто такой специалист по искусственному интеллекту')">Кто такой специалист по ИИ</button>
+        <button class="prompt-btn top" onclick="usePrompt('Придумай идею для простого чат-бота, которого я могу сделать сам')">Идея для простого чат-бота</button>
+        <button class="prompt-btn top" onclick="usePrompt('Как ИИ помогает людям в обычной жизни?')">Как ИИ помогает людям</button>
+        <button class="prompt-btn top" onclick="usePrompt('Что такое этика ИИ и почему это важно?')">Что такое этика ИИ?</button>
+        <button class="prompt-btn top" onclick="usePrompt('Дай весёлое задание: нарисовать робота по алгоритму')">Задание: нарисовать робота</button>
+
+        <!-- Остальные 40 -->
+        <button class="prompt-btn" onclick="usePrompt('Чем отличается мозг компьютера от мозга человека?')">Чем отличается мозг компьютера от мозга человека?</button>
+        <button class="prompt-btn" onclick="usePrompt('Может ли компьютер думать как человек?')">Может ли компьютер думать как человек?</button>
+        <button class="prompt-btn" onclick="usePrompt('Расскажи о первых шагах искусственного интеллекта')">Первые шаги ИИ</button>
+        <button class="prompt-btn" onclick="usePrompt('Приведи пример, где ИИ используется каждый день')">Где ИИ используется каждый день</button>
+        <button class="prompt-btn" onclick="usePrompt('Какие задачи ИИ решает лучше людей?')">Какие задачи ИИ решает лучше людей?</button>
+        <button class="prompt-btn" onclick="usePrompt('Что такое «обучение с учителем»?')">Что такое обучение с учителем?</button>
+        <button class="prompt-btn" onclick="usePrompt('Чем глубокое обучение отличается от обычного?')">Глубокое vs обычное обучение</button>
+        <button class="prompt-btn" onclick="usePrompt('Как компьютер распознаёт котиков на фотографиях?')">Как компьютер распознаёт котиков?</button>
+        <button class="prompt-btn" onclick="usePrompt('Напиши алгоритм, который определяет, чётное число или нет')">Алгоритм проверки на чётность</button>
+        <button class="prompt-btn" onclick="usePrompt('Что такое «дерево решений» в машинном обучении?')">Что такое дерево решений</button>
+        <button class="prompt-btn" onclick="usePrompt('Расскажи о голосовых помощниках (Алиса, Сири)')">О голосовых помощниках</button>
+        <button class="prompt-btn" onclick="usePrompt('Какие роботы уже работают рядом с нами?')">Какие роботы рядом с нами?</button>
+        <button class="prompt-btn" onclick="usePrompt('Как ИИ используется в медицине?')">ИИ в медицине</button>
+        <button class="prompt-btn" onclick="usePrompt('Может ли ИИ управлять автомобилем?')">ИИ и автомобили</button>
+        <button class="prompt-btn" onclick="usePrompt('Приведи примеры ИИ в компьютерных играх')">ИИ в компьютерных играх</button>
+        <button class="prompt-btn" onclick="usePrompt('Как поисковые системы используют ИИ?')">Поисковые системы и ИИ</button>
+        <button class="prompt-btn" onclick="usePrompt('Что такое «умный дом» и как в нём работает ИИ?')">Умный дом</button>
+        <button class="prompt-btn" onclick="usePrompt('Напиши код, который рисует квадрат из звёздочек')">Код для квадрата из звёздочек</button>
+        <button class="prompt-btn" onclick="usePrompt('Создай простую игру «Угадай число» на Python')">Игра «Угадай число» на Python</button>
+        <button class="prompt-btn" onclick="usePrompt('Объясни, что такое переменная в программировании')">Что такое переменная</button>
+        <button class="prompt-btn" onclick="usePrompt('Как написать цикл, который повторяет фразу 10 раз?')">Цикл для повторения фразы</button>
+        <button class="prompt-btn" onclick="usePrompt('Напиши функцию, которая складывает два числа')">Функция сложения двух чисел</button>
+        <button class="prompt-btn" onclick="usePrompt('Покажи, как использовать список в Python')">Списки в Python</button>
+        <button class="prompt-btn" onclick="usePrompt('Что такое условный оператор if? Приведи пример')">Условный оператор if</button>
+        <button class="prompt-btn" onclick="usePrompt('Как сделать так, чтобы программа отвечала на вопрос «Как дела?»')">Программа «Как дела?»</button>
+        <button class="prompt-btn" onclick="usePrompt('Может ли ИИ быть предвзятым? Приведи пример')">Предвзятость ИИ</button>
+        <button class="prompt-btn" onclick="usePrompt('Как защитить свои данные при использовании ИИ?')">Защита данных</button>
+        <button class="prompt-btn" onclick="usePrompt('Почему нельзя доверять всему, что говорит ИИ?')">Доверие к ИИ</button>
+        <button class="prompt-btn" onclick="usePrompt('Расскажи о «проблеме вагонетки» и как её решает ИИ')">Проблема вагонетки</button>
+        <button class="prompt-btn" onclick="usePrompt('Как разработчики борются с вредными советами от ИИ?')">Борьба с вредными советами</button>
+        <button class="prompt-btn" onclick="usePrompt('Какие профессии появятся благодаря ИИ в будущем?')">Профессии будущего</button>
+        <button class="prompt-btn" onclick="usePrompt('Нужно ли программисту знать математику?')">Программисту нужна математика?</button>
+        <button class="prompt-btn" onclick="usePrompt('С чего начать изучение ИИ, если мне 12 лет?')">Как начать изучение ИИ</button>
+        <button class="prompt-btn" onclick="usePrompt('Какие качества нужны, чтобы работать с ИИ?')">Качества для работы с ИИ</button>
+        <button class="prompt-btn" onclick="usePrompt('Придумай историю о дружбе мальчика и робота')">История о дружбе с роботом</button>
+        <button class="prompt-btn" onclick="usePrompt('Составь кроссворд из 5 слов на тему ИИ')">Кроссворд по ИИ</button>
+        <button class="prompt-btn" onclick="usePrompt('Предложи идею для проекта «Умный помощник в школе»')">Проект «Умный помощник в школе»</button>
+        <button class="prompt-btn" onclick="usePrompt('Какой вопрос про ИИ ты бы задал самому умному учёному?')">Вопрос учёному</button>
+        <button class="prompt-btn" onclick="usePrompt('Объясни, почему важно учиться новому всю жизнь')">Почему важно учиться всю жизнь</button>
+        <button class="prompt-btn" onclick="usePrompt('Скажи что-нибудь ободряющее ученику, который только начинает изучать ИИ')">Ободрение для новичка</button>
+    </div>
+
+    <!-- Основной чат -->
+    <div class="main">
+        <div class="chat-container">
+            <div class="header">
+                <span class="logo">🤖</span> Помощник Ваня
+            </div>
+            <div class="messages" id="messages">
+                <div class="message bot">Привет! Я Ваня. ×÷ обсудить информатику, программирование и ИИ. Выбери вопрос из списка слева, напиши свой или нажми 🎤 для голосового ввода!</div>
+            </div>
+            <div class="input-area">
+                <input type="text" id="userInput" placeholder="Спроси Ваню или нажми 🎤..." autocomplete="off">
+                <button id="voiceBtn" title="Голосовой ввод">🎤</button>
+                <button id="sendBtn" onclick="sendMessage()">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const messagesDiv = document.getElementById('messages');
+        const input = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+		const sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        const voiceBtn = document.getElementById('voiceBtn');
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('toggleSidebar');
+
+        // Переключение сайдбара
+        toggleBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+        });
+
+        function usePrompt(text) {
+            input.value = text;
+            input.focus();
+            if (window.innerWidth <= 700) {
+                sidebar.classList.remove('open');
+            }
+        }
+
+        // Голосовой ввод
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ru-RU';
+            recognition.interimResults = false;
+            recognition.continuous = false;
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                input.value = transcript;
+                input.focus();
+                voiceBtn.classList.remove('active');
+                // Автоматически отправляем после голосового ввода
+                sendMessage();
+            };
+
+            recognition.onerror = () => {
+                voiceBtn.classList.remove('active');
+            };
+
+            recognition.onend = () => {
+                voiceBtn.classList.remove('active');
+            };
+        }
+
+        voiceBtn.addEventListener('click', () => {
+            if (!recognition) {
+                alert('Голосовой ввод не поддерживается в вашем браузере. Попробуйте Chrome, Edge или Яндекс.Браузер.');
+                return;
+            }
+            if (voiceBtn.classList.contains('active')) {
+                recognition.stop();
+                voiceBtn.classList.remove('active');
+            } else {
+                recognition.start();
+                voiceBtn.classList.add('active');
+                input.placeholder = 'Говорите...';
+            }
+        });
+
+        input.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+        function appendMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = `message ${sender}`;
+            div.textContent = text;
+            messagesDiv.appendChild(div);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const text = input.value.trim();
+            if (!text) return;
+
+            appendMessage(text, 'user');
+            input.value = '';
+            sendBtn.disabled = true;
+
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message bot typing';
+            typingDiv.id = 'typing';
+            typingDiv.textContent = 'Ваня печатает...';
+            messagesDiv.appendChild(typingDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+            try {
+                const res = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, sessionId: sessionId })
+                });
+                const data = await res.json();
+                document.getElementById('typing').remove();
+                appendMessage(data.reply, 'bot');
+            } catch (err) {
+                document.getElementById('typing').remove();
+                appendMessage('Ой, что-то пошло не так.', 'bot');
+                console.error(err);
+            } finally {
+                sendBtn.disabled = false;
+                input.focus();
+                input.placeholder = 'Спроси Ваню или нажми 🎤...';
+            }
+        }
+    </script>
+</body>
+</html>
