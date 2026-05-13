@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Помощник Ваня</title>
     <style>
+		 .speak-btn {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        margin-left: 5px;
+        color: #0078d4;
+        vertical-align: middle;
+    }
+    .speak-btn:hover {
+        color: #005a9e;
+    }
+	
+	
+	
+	
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Segoe UI', system-ui, sans-serif;
@@ -277,7 +293,7 @@
                 <span class="logo">🤖</span> Помощник Ваня
             </div>
             <div class="messages" id="messages">
-                <div class="message bot">Привет! Я Ваня. ×÷ обсудить информатику, программирование и ИИ. Выбери вопрос из списка слева, напиши свой или нажми 🎤 для голосового ввода!</div>
+                <div class="message bot">Привет! Я Ваня. И я готов обсудить с тобой информатику, программирование и Исуственный интеллект. Выбери вопрос из списка слева, напиши свой или нажми 🎤 для голосового ввода!</div>
             </div>
             <div class="input-area">
                 <input type="text" id="userInput" placeholder="Спроси Ваню или нажми 🎤..." autocomplete="off">
@@ -395,6 +411,54 @@
                 input.placeholder = 'Спроси Ваню или нажми 🎤...';
             }
         }
+		
+		// Функция озвучивания текста
+    function speakText(text) {
+        // Проверяем поддержку SpeechSynthesis
+        if (!('speechSynthesis' in window)) {
+            alert('Ваш браузер не поддерживает синтез речи');
+            return;
+        }
+
+        // Останавливаем предыдущее озвучивание, если оно было
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ru-RU';  // Русский язык
+        utterance.rate = 0.9;      // Скорость (0.1 - 10, нормально 0.9)
+        utterance.pitch = 1.1;     // Тон (0 - 2, нормально 1)
+
+        // Выбираем русский голос, если доступен
+        const voices = window.speechSynthesis.getVoices();
+        const russianVoice = voices.find(voice => voice.lang.startsWith('ru'));
+        if (russianVoice) {
+            utterance.voice = russianVoice;
+        }
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // В функции appendMessage() нужно добавить кнопку озвучки к каждому сообщению бота
+    function appendMessage(text, sender) {
+        const div = document.createElement('div');
+        div.className = `message ${sender}`;
+        div.textContent = text;
+
+        // Если сообщение от бота, добавляем кнопку озвучки
+        if (sender === 'bot') {
+            const speakBtn = document.createElement('button');
+            speakBtn.className = 'speak-btn';
+            speakBtn.innerHTML = '🔊';
+            speakBtn.title = 'Озвучить';
+            speakBtn.onclick = function() {
+                speakText(text);
+            };
+            div.appendChild(speakBtn);
+        }
+
+        messagesDiv.appendChild(div);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
     </script>
 </body>
 </html>
